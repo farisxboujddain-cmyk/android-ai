@@ -25,6 +25,12 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
+const val DEFAULT_MODEL = "llama-3.1-8b-instant"
+
+/** Maps stored messages (chronological order) to Groq/OpenAI roles. Pure — unit-tested. */
+internal fun toApiHistory(messages: List<Message>): List<ApiMessage> =
+    messages.map { ApiMessage(if (it.isUser) "user" else "assistant", it.content) }
+
 class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private val db = Room.databaseBuilder(application, AppDatabase::class.java, "orga-db").build()
     private val dao = db.messageDao()
@@ -45,6 +51,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     var apiKey by mutableStateOf(prefs.getString("groq_key", "") ?: "")
         private set
 
+    var modelName by mutableStateOf(prefs.getString("groq_model", DEFAULT_MODEL) ?: DEFAULT_MODEL)
+        private set
+
     val messages: StateFlow<List<Message>> = dao.getAllMessages()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -54,6 +63,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     fun saveKey(key: String) {
         apiKey = key.trim()
         prefs.edit().putString("groq_key", apiKey).apply()
+    }
+
+    fun saveModel(model: String) {
+        modelName = model.trim().ifBlank { DEFAULT_MODEL }
+        prefs.edit().putString("groq_model", modelName).apply()
     }
 
     fun clearChat() {
@@ -73,10 +87,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             }
             _isLoading.value = true
             try {
-                val history = dao.getLast(10).reversed().map {
-                    ApiMessage(if (it.isUser) "user" else "assistant", it.content)
-                }
-                val response = api.sendChat("Bearer $apiKey", GroqRequest(messages = history))
+                val history = toApiHistory(dao.getLast(10).reversed())
+                val response = api.sendChat(
+                    "Bearer $apiKey",
+                    GroqRequest(model = modelName.ifBlank { DEFAULT_MODEL }, messages = history)
+                )
                 val reply = response.choices.firstOrNull()?.message?.content ?: "Aucune réponse reçue."
                 dao.insertMessage(Message(content = reply, isUser = false))
             } catch (e: HttpException) {

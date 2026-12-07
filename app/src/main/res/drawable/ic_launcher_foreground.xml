@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Orga mark: ring (even-odd cut-out) over the AXIOMTECH navy -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,24 c16.6,0 30,13.4 30,30 s-13.4,30 -30,30 s-30,-13.4 -30,-30 s13.4,-30 30,-30 Z
+            M54,39 c8.3,0 15,6.7 15,15 s-6.7,15 -15,15 s-15,-6.7 -15,-15 s6.7,-15 15,-15 Z" />
+    <path
+        android:fillColor="#5B9CF5"
+        android:pathData="M54,61 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 Z" />
+</vector>

@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,6 +18,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.orga.app.data.Message
 import com.orga.app.viewmodel.ChatViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,6 +52,7 @@ fun ChatScreen(viewModel: ChatViewModel = viewModel()) {
 
     if (showSettings) {
         var keyText by remember { mutableStateOf(viewModel.apiKey) }
+        var modelText by remember { mutableStateOf(viewModel.modelName) }
         AlertDialog(
             onDismissRequest = { showSettings = false },
             title = { Text("Réglages") },
@@ -60,13 +65,25 @@ fun ChatScreen(viewModel: ChatViewModel = viewModel()) {
                         singleLine = true
                     )
                     Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = modelText,
+                        onValueChange = { modelText = it },
+                        label = { Text("Modèle Groq") },
+                        supportingText = { Text("Ex. llama-3.1-8b-instant") },
+                        singleLine = true
+                    )
+                    Spacer(Modifier.height(8.dp))
                     TextButton(onClick = { viewModel.clearChat(); showSettings = false }) {
                         Text("Effacer la discussion")
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.saveKey(keyText); showSettings = false }) {
+                TextButton(onClick = {
+                    viewModel.saveKey(keyText)
+                    viewModel.saveModel(modelText)
+                    showSettings = false
+                }) {
                     Text("Enregistrer")
                 }
             },
@@ -86,6 +103,22 @@ fun ChatScreen(viewModel: ChatViewModel = viewModel()) {
             state = listState,
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
         ) {
+            if (messages.isEmpty() && !isLoading) {
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("Orga", style = MaterialTheme.typography.headlineMedium)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Votre assistant IA AXIOMTECH. Ajoutez votre clé Groq via ⚙, puis écrivez votre premier message.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
             items(messages, key = { it.id }) { MessageBubble(it) }
             if (isLoading) {
                 item {
@@ -124,16 +157,26 @@ fun MessageBubble(message: Message) {
     else MaterialTheme.colorScheme.surfaceVariant
     val shape = if (message.isUser) RoundedCornerShape(16.dp, 16.dp, 0.dp, 16.dp)
     else RoundedCornerShape(16.dp, 16.dp, 16.dp, 0.dp)
-    Box(
+    Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        contentAlignment = if (message.isUser) Alignment.CenterEnd else Alignment.CenterStart
+        horizontalAlignment = if (message.isUser) Alignment.End else Alignment.Start
     ) {
         Surface(color = color, shape = shape, modifier = Modifier.widthIn(max = 300.dp)) {
-            Text(
-                text = message.content,
-                modifier = Modifier.padding(12.dp),
-                style = MaterialTheme.typography.bodyLarge
-            )
+            SelectionContainer {
+                Text(
+                    text = message.content,
+                    modifier = Modifier.padding(12.dp),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
         }
+        Text(
+            text = remember(message.timestamp) {
+                SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(message.timestamp))
+            },
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
