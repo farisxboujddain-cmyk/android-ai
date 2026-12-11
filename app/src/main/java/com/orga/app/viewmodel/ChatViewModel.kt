@@ -46,6 +46,8 @@ import com.orga.app.network.extractApiErrorMessage
 import com.orga.app.network.parseSseDelta
 import com.orga.app.network.toRawGitHubUrl
 import com.orga.app.security.SecureKeyStore
+import com.orga.app.templates.AppTemplate
+import com.orga.app.templates.TemplateExporter
 import com.orga.app.voice.TextSpeaker
 import com.orga.app.voice.VoiceInput
 import kotlinx.coroutines.CancellationException
@@ -263,6 +265,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     private var selectedFileUri: String? = null
     private val folderStack = mutableListOf<String>()
+
+    private val _templateStatus = MutableStateFlow<String?>(null)
+    val templateStatus: StateFlow<String?> = _templateStatus.asStateFlow()
+
+    private val _exportingTemplateId = MutableStateFlow<String?>(null)
+    val exportingTemplateId: StateFlow<String?> = _exportingTemplateId.asStateFlow()
 
     private val _lastImagePath = MutableStateFlow<String?>(null)
     val lastImagePath: StateFlow<String?> = _lastImagePath.asStateFlow()
@@ -664,6 +672,58 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 _fileStatus.value = "Création impossible : ${e.message}"
             }
         }
+    }
+
+    /** Downloads the template as a .zip in local Downloads (no network, no permission needed). */
+    fun downloadTemplateZip(template: AppTemplate) {
+        if (_exportingTemplateId.value != null) return
+        _exportingTemplateId.value = template.id
+        _templateStatus.value = null
+        viewModelScope.launch {
+            try {
+                val location = withContext(Dispatchers.IO) {
+                    TemplateExporter.saveZipToDownloads(getApplication(), template)
+                }
+                _templateStatus.value =
+                    "✅ Modèle téléchargé localement : $location (${template.fileCount} fichiers). Dézippe-le pour l'utiliser."
+            } catch (e: Exception) {
+                _templateStatus.value = "❌ Téléchargement impossible : ${e.message}"
+            } finally {
+                _exportingTemplateId.value = null
+            }
+        }
+    }
+
+    /** Creates the template files in the SAF project folder (current folder). */
+    fun createTemplateInProject(template: AppTemplate) {
+        val tree = _projectTreeUri.value
+        if (tree.isBlank()) {
+            _templateStatus.value =
+                "Choisis d'abord un dossier projet dans l'écran 📁 Fichiers, puis réessaie."
+            return
+        }
+        if (_exportingTemplateId.value != null) return
+        _exportingTemplateId.value = template.id
+        _templateStatus.value = null
+        viewModelScope.launch {
+            try {
+                val parentString = folderStack.lastOrNull() ?: tree
+                withContext(Dispatchers.IO) {
+                    TemplateExporter.createInProjectFolder(getApplication(), Uri.parse(parentString), template)
+                }
+                _templateStatus.value =
+                    "✅ Modèle créé dans le dossier projet : ${template.id}/ (${template.fileCount} fichiers)."
+                loadFolder(Uri.parse(parentString), root = false)
+            } catch (e: Exception) {
+                _templateStatus.value = "❌ Création impossible (dossier en lecture seule ?) : ${e.message}"
+            } finally {
+                _exportingTemplateId.value = null
+            }
+        }
+    }
+
+    fun clearTemplateStatus() {
+        _templateStatus.value = null
     }
 
     fun openGitHubFile(url: String) {

@@ -162,6 +162,14 @@ fun DashboardScreen(
             item {
                 ToolCard(
                     modifier = Modifier.fillMaxWidth(),
+                    icon = "🧩",
+                    title = "Modèles d'applications",
+                    subtitle = "Bibliothèque locale téléchargeable : Android, web, Python…"
+                ) { onNavigate(OrgaScreen.Templates) }
+            }
+            item {
+                ToolCard(
+                    modifier = Modifier.fillMaxWidth(),
                     icon = "🖥️",
                     title = "Pont Linux",
                     subtitle = if (viewModel.linuxUrl.isBlank()) "Connecte Orga à ton PC Linux" else "PC : ${viewModel.linuxUrl}"

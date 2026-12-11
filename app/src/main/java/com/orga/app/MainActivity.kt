@@ -49,6 +49,7 @@ import com.orga.app.ui.FilesScreen
 import com.orga.app.ui.NotesScreen
 import com.orga.app.ui.OrgaScreen
 import com.orga.app.ui.SettingsScreen
+import com.orga.app.ui.TemplatesScreen
 import com.orga.app.ui.VoiceScreen
 import com.orga.app.ui.formatDateTime
 import com.orga.app.viewmodel.ChatViewModel
@@ -170,6 +171,7 @@ private fun OrgaRoot(viewModel: ChatViewModel) {
                     DrawerEntry("🎤 Assistant vocal", screen == OrgaScreen.Voice) { go(OrgaScreen.Voice) }
                     DrawerEntry("📝 Notes & mémoire", screen == OrgaScreen.Notes) { go(OrgaScreen.Notes) }
                     DrawerEntry("📁 Fichiers projet", screen == OrgaScreen.Files) { go(OrgaScreen.Files) }
+                    DrawerEntry("🧩 Modèles", screen == OrgaScreen.Templates) { go(OrgaScreen.Templates) }
                     DrawerEntry("⚙ Réglages", screen == OrgaScreen.Settings) { go(OrgaScreen.Settings) }
 
                     Spacer(Modifier.height(8.dp))
@@ -253,6 +255,10 @@ private fun OrgaRoot(viewModel: ChatViewModel) {
                 viewModel = viewModel,
                 onBack = { screen = OrgaScreen.Dashboard },
                 onAnalyzeInChat = { screen = OrgaScreen.Chat }
+            )
+            OrgaScreen.Templates -> TemplatesScreen(
+                viewModel = viewModel,
+                onBack = { screen = OrgaScreen.Dashboard }
             )
             OrgaScreen.Settings -> SettingsScreen(
                 viewModel = viewModel,

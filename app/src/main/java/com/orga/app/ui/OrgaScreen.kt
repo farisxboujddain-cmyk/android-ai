@@ -6,5 +6,6 @@ enum class OrgaScreen(val label: String) {
     Voice("Assistant vocal"),
     Notes("Notes & mémoire"),
     Files("Fichiers projet"),
+    Templates("Modèles"),
     Settings("Réglages")
 }

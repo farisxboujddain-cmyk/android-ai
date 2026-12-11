@@ -100,6 +100,15 @@ object ProjectFiles {
         }
     }
 
+    /** Creates a subdirectory in [parentUri]; returns its uri. */
+    fun createDirectory(context: Context, parentUri: Uri, name: String): Uri {
+        val safeName = name.substringAfterLast('/').substringAfterLast('\\').trim()
+            .ifBlank { "dossier" }
+        return DocumentsContract.createDocument(
+            context.contentResolver, parentUri, DocumentsContract.Document.MIME_TYPE_DIR, safeName
+        ) ?: throw IOException("Création de dossier impossible (permission d'écriture ?)")
+    }
+
     /** Creates a new document in [folderUri]; returns its uri string. */
     fun createFile(context: Context, folderUri: Uri, fileName: String, content: String): String {
         val safeName = fileName.substringAfterLast('/').substringAfterLast('\\').trim()

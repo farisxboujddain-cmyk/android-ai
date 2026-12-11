@@ -7,7 +7,7 @@ notes, images, fichiers projet et — si tu le configures — ton **PC Linux**),
 avec une **mémoire** que tu contrôles. Historique et données restent sur
 l'appareil (Room) ; aucune clé n'est intégrée au code.
 
-- **Package :** `com.orga.app` · **Version :** 2.0.0 · **Min SDK :** 24 · **Target SDK :** 34
+- **Package :** `com.orga.app` · **Version :** 2.1.0 · **Min SDK :** 24 · **Target SDK :** 34
 - **Stack :** Kotlin, Jetpack Compose + Material 3, Room, Retrofit/OkHttp, Android Speech (STT/TTS)
 
 ## Fournisseurs IA (coûts affichés honnêtement)
@@ -47,6 +47,10 @@ est désactivé (`allowBackup=false`).
   globale) ; parcours, lecture de fichiers texte/code, édition avec confirmation,
   création de fichiers, ouverture de fichiers GitHub (liens `…/blob/…`).
 - **Notes** : création/édition/suppression/recherche, discuter d'une note avec l'IA.
+- **Modèles d'applications** (🧩) : bibliothèque **locale** téléchargeable, organisée en
+  sections (Applications Android, Sites web, Python & scripts, Documentation, Projets & CI,
+  Assistant IA) — recherche, aperçu des fichiers, copie, téléchargement **ZIP dans
+  Téléchargements/OrgaTemplates**, ou création directe dans ton dossier projet. 100 % hors-ligne.
 - **Thèmes** : système (couleurs dynamiques Android 12+), clair ou sombre.
 - **Pont Linux** : connecte Orga à ton PC (voir ci-dessous).
 
@@ -113,6 +117,7 @@ app/src/main/java/com/orga/app/
 ├── agent/                   # protocole d'outils, calculatrice sûre
 ├── voice/                   # VoiceInput (SpeechRecognizer), TextSpeaker (TTS)
 ├── files/                   # accès projet SAF (DocumentsContract)
+├── templates/              # bibliothèque de modèles locale (sections, ZIP, export)
 ├── security/                # SecureKeyStore (Keystore AES-GCM)
 └── memory/                  # extracteur de faits (secrets rejetés)
 companion/orga_bridge.py     # pont Linux (PC) — jeton requis, confirmation côté téléphone
