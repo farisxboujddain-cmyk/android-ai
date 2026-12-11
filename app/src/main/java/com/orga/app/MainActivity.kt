@@ -1,5 +1,6 @@
 package com.orga.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -8,11 +9,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -44,6 +53,28 @@ fun ChatScreen(viewModel: ChatViewModel = viewModel()) {
     var input by remember { mutableStateOf("") }
     var showSettings by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    val context = LocalContext.current
+
+    fun sendCurrent() {
+        if (!isLoading && input.isNotBlank()) {
+            val text = input
+            input = ""
+            viewModel.sendMessage(text)
+        }
+    }
+
+    fun shareChat() {
+        if (messages.isEmpty()) return
+        val body = messages.joinToString("\n\n") {
+            "${if (it.isUser) "Vous" else "Orga"} : ${it.content}"
+        }
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Orga — discussion")
+            putExtra(Intent.EXTRA_TEXT, "Orga — discussion\n\n$body")
+        }
+        context.startActivity(Intent.createChooser(sendIntent, "Partager la discussion"))
+    }
 
     LaunchedEffect(messages.size, isLoading) {
         val count = messages.size + if (isLoading) 1 else 0
@@ -52,7 +83,9 @@ fun ChatScreen(viewModel: ChatViewModel = viewModel()) {
 
     if (showSettings) {
         var keyText by remember { mutableStateOf(viewModel.apiKey) }
+        var showKey by remember { mutableStateOf(false) }
         var modelText by remember { mutableStateOf(viewModel.modelName) }
+        var systemText by remember { mutableStateOf(viewModel.systemPrompt) }
         AlertDialog(
             onDismissRequest = { showSettings = false },
             title = { Text("Réglages") },
@@ -62,7 +95,14 @@ fun ChatScreen(viewModel: ChatViewModel = viewModel()) {
                         value = keyText,
                         onValueChange = { keyText = it },
                         label = { Text("Clé API Groq (gsk_...)") },
-                        singleLine = true
+                        singleLine = true,
+                        visualTransformation = if (showKey) VisualTransformation.None
+                            else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            TextButton(onClick = { showKey = !showKey }) {
+                                Text(if (showKey) "Masquer" else "Afficher")
+                            }
+                        }
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
@@ -71,6 +111,14 @@ fun ChatScreen(viewModel: ChatViewModel = viewModel()) {
                         label = { Text("Modèle Groq") },
                         supportingText = { Text("Ex. llama-3.1-8b-instant") },
                         singleLine = true
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = systemText,
+                        onValueChange = { systemText = it },
+                        label = { Text("Instruction système (optionnel)") },
+                        supportingText = { Text("Vide = aucune instruction. Ex. Réponds brièvement.") },
+                        maxLines = 3
                     )
                     Spacer(Modifier.height(8.dp))
                     TextButton(onClick = { viewModel.clearChat(); showSettings = false }) {
@@ -82,6 +130,7 @@ fun ChatScreen(viewModel: ChatViewModel = viewModel()) {
                 TextButton(onClick = {
                     viewModel.saveKey(keyText)
                     viewModel.saveModel(modelText)
+                    viewModel.saveSystemPrompt(systemText)
                     showSettings = false
                 }) {
                     Text("Enregistrer")
@@ -94,7 +143,15 @@ fun ChatScreen(viewModel: ChatViewModel = viewModel()) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text("Orga") },
-            actions = { TextButton(onClick = { showSettings = true }) { Text("⚙") } },
+            actions = {
+                if (messages.isNotEmpty()) {
+                    TextButton(onClick = { shareChat() }) { Text("Partager") }
+                }
+                TextButton(
+                    onClick = { showSettings = true },
+                    modifier = Modifier.semantics { contentDescription = "Réglages" }
+                ) { Text("⚙") }
+            },
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer
             )
@@ -140,13 +197,25 @@ fun ChatScreen(viewModel: ChatViewModel = viewModel()) {
                 modifier = Modifier.weight(1f),
                 placeholder = { Text("Écris un message…") },
                 shape = RoundedCornerShape(24.dp),
-                maxLines = 4
+                maxLines = 4,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { sendCurrent() })
             )
             Spacer(Modifier.width(8.dp))
-            Button(
-                onClick = { viewModel.sendMessage(input); input = "" },
-                enabled = !isLoading && input.isNotBlank()
-            ) { Text("Envoyer") }
+            if (isLoading) {
+                Button(
+                    onClick = { viewModel.stopGeneration() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                ) { Text("Arrêter") }
+            } else {
+                Button(
+                    onClick = { sendCurrent() },
+                    enabled = input.isNotBlank()
+                ) { Text("Envoyer") }
+            }
         }
     }
 }

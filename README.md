@@ -4,8 +4,19 @@ Application Android d'assistant IA développée par **AXIOMTECH** : discutez ave
 un modèle Groq depuis votre téléphone, avec historique conservé localement
 (Room), clé API stockée uniquement sur l'appareil.
 
-- **Package :** `com.orga.app` · **Version :** 1.1.0 · **Min SDK :** 24 · **Target SDK :** 34
+- **Package :** `com.orga.app` · **Version :** 1.2.0 · **Min SDK :** 24 · **Target SDK :** 34
 - **Stack :** Kotlin, Jetpack Compose + Material 3, Room, Retrofit/OkHttp (API Groq)
+
+## Nouveautés 1.2.0
+
+- Bouton **Arrêter** pendant la génération (annule la requête en cours, sans bulle d'erreur)
+- **Instruction système** éditable dans ⚙ (défaut : répondre en français, clair et concis ; vide = désactivée)
+- **Partager** la discussion (export texte via le menu système)
+- Touche **Envoyer** du clavier adaptée (IME Send)
+- Clé API masquée dans les réglages (Afficher/Masquer), sauvegarde automatique désactivée
+  (`allowBackup=false` : la clé et l'historique ne partent pas dans le backup Android)
+- Corrections : double-envoi impossible, effacer la discussion pendant une réponse ne la
+  ressuscite plus, détail des erreurs Groq affiché (401/404/429), réponse vide gérée
 
 ## Utilisation
 
@@ -18,7 +29,8 @@ un modèle Groq depuis votre téléphone, avec historique conservé localement
    servent de contexte. L'historique peut être effacé depuis ⚙.
 
 > La clé API reste sur l'appareil (SharedPreferences) et n'est jamais intégrée
-> au code ni envoyée ailleurs qu'à `api.groq.com`.
+> au code ni envoyée ailleurs qu'à `api.groq.com`. Le backup Android est
+> désactivé (`allowBackup=false`) pour ne pas l'y inclure.
 
 ## Compilation locale
 
