@@ -7,15 +7,18 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface MessageDao {
-    @Query("SELECT * FROM messages ORDER BY timestamp ASC, id ASC")
-    fun getAllMessages(): Flow<List<Message>>
+    @Query("SELECT * FROM messages WHERE conversationId = :conversationId ORDER BY timestamp ASC, id ASC")
+    fun getAllMessages(conversationId: Long): Flow<List<Message>>
 
-    @Query("SELECT * FROM messages ORDER BY timestamp DESC, id DESC LIMIT :n")
-    suspend fun getLast(n: Int): List<Message>
+    @Query("SELECT * FROM messages WHERE conversationId = :conversationId AND kind = 'chat' ORDER BY timestamp DESC, id DESC LIMIT :n")
+    suspend fun getLastChat(conversationId: Long, n: Int): List<Message>
 
     @Insert
-    suspend fun insertMessage(message: Message)
+    suspend fun insertMessage(message: Message): Long
 
-    @Query("DELETE FROM messages")
-    suspend fun clearAll()
+    @Query("DELETE FROM messages WHERE conversationId = :conversationId")
+    suspend fun clearConversation(conversationId: Long)
+
+    @Query("DELETE FROM messages WHERE id = :id")
+    suspend fun deleteById(id: Long)
 }

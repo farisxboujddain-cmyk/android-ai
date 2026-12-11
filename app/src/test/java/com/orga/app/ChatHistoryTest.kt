@@ -3,8 +3,8 @@ package com.orga.app
 import com.orga.app.data.Message
 import com.orga.app.network.GroqRequest
 import com.orga.app.viewmodel.DEFAULT_MODEL
+import com.orga.app.network.extractApiErrorMessage
 import com.orga.app.viewmodel.buildApiMessages
-import com.orga.app.viewmodel.extractApiErrorMessage
 import com.orga.app.viewmodel.formatHttpError
 import com.orga.app.viewmodel.toApiHistory
 import org.junit.Assert.assertEquals
